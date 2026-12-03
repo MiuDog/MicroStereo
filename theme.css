@@ -22,7 +22,7 @@ body {
 	--klp-tab-height: 32px;
 	--klp-window-tools-width: 132px;
 	--klp-state-transition: 140ms;
-	--klp-body-leading: 1.55;
+	--klp-body-leading: 1.65;
 	--klp-code-leading: 1.428571428571;
 	--klp-callout-title-leading: 1.35;
 	--klp-state-curve: cubic-bezier(0.215, 0.61, 0.355, 1);
@@ -48,6 +48,8 @@ body {
 	--line-height-normal: 1.5;
 	--line-height-tight: 1.333;
 	--bold-weight: 600;
+	--file-line-width: 660px;
+	--link-decoration-thickness: 1px;
 	--radius-s: var(--klp-radius-control);
 	--radius-m: var(--klp-radius-card);
 	--radius-l: var(--klp-radius-panel);
@@ -65,6 +67,7 @@ body {
 	--dropdown-background-hover: var(--klp-button-hover);
 	--checkbox-radius: 2px;
 	--checkbox-size: 18px;
+	--list-indent: max(2.25em, calc(var(--checkbox-size) * 2));
 	--klp-list-marker-offset: calc(var(--checkbox-size) * 1.5);
 	--klp-live-marker-center: calc(var(--checkbox-margin-inline-start) - 0.25em + var(--checkbox-size) / 2);
 	--toggle-radius: 4px;
@@ -949,8 +952,9 @@ body:not(.is-mobile) .modal.mod-settings :is(button:not(.clickable-icon), select
 .canvas-node-content :where(.markdown-rendered),
 .markdown-source-view.mod-cm6 {
 	--text-normal: var(--klp-prose-body);
-	--bold-color: var(--klp-control-accent);
+	--bold-color: color-mix(in srgb, var(--klp-control-accent) 68%, var(--klp-text));
 	--italic-color: var(--klp-prose-italic);
+	--blockquote-color: color-mix(in srgb, var(--text-normal) 86%, var(--klp-stage));
 	color: var(--text-normal);
 }
 
@@ -986,6 +990,36 @@ body:not(.is-mobile) .modal.mod-settings :is(button:not(.clickable-icon), select
 .markdown-rendered :is(strong em, em strong, b em, em b),
 .markdown-source-view.mod-cm6 .cm-strong.cm-em {
 	color: var(--bold-color);
+}
+
+/* 連結底線下移並降噪，減輕多行長連結底線牆對中文字底與下伸筆畫的壓迫。 */
+.markdown-rendered :is(a.internal-link, a.external-link),
+.metadata-property-value .internal-link,
+.markdown-source-view.mod-cm6 :is(.cm-hmd-internal-link, .cm-link, .cm-url),
+.markdown-source-view.mod-cm6 :is(.cm-hmd-internal-link, .cm-link, .cm-url) .cm-underline {
+	text-underline-offset: 0.22em;
+	text-decoration-thickness: 1px;
+	text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+	text-decoration-skip-ink: auto;
+}
+
+@media (hover: hover) {
+	.markdown-rendered :is(a.internal-link, a.external-link):hover,
+	.metadata-property-value .internal-link:hover,
+	.markdown-source-view.mod-cm6 :is(.cm-hmd-internal-link, .cm-link, .cm-url):hover,
+	.markdown-source-view.mod-cm6 :is(.cm-hmd-internal-link, .cm-link, .cm-url):hover .cm-underline {
+		text-decoration-color: color-mix(in srgb, currentColor 80%, transparent);
+	}
+}
+
+/* 正文啟用中英數自動微距；程式碼與清單標記維持原始字元度量避免游標偏移。 */
+.markdown-rendered,
+.markdown-source-view.mod-cm6.is-live-preview {
+	text-autospace: normal;
+}
+
+:is(.markdown-rendered, .markdown-source-view.mod-cm6.is-live-preview) :is(pre, code, .HyperMD-codeblock, .cm-inline-code, .cm-formatting, .cm-hmd-list-indent, .task-list-label) {
+	text-autospace: no-autospace;
 }
 
 /* 行內程式碼共用明確留白；保留inline分行及原生作用行語法。 */
@@ -1154,6 +1188,14 @@ a.tag,
 	pointer-events: none;
 }
 
+.markdown-rendered blockquote:not(.callout) :is(ul, ol) > li + li {
+	margin-top: 4px;
+}
+
+.markdown-rendered blockquote:not(.callout) :is(p + ul, p + ol, ul + p, ol + p, p + p) {
+	margin-block-start: 6px;
+}
+
 .markdown-source-view.mod-cm6.is-live-preview .HyperMD-quote::before,
 .markdown-source-view.mod-cm6.is-live-preview .cm-blockquote-border::before {
 	width: var(--blockquote-border-thickness);
@@ -1171,6 +1213,10 @@ a.tag,
 .markdown-source-view.mod-cm6.is-live-preview .HyperMD-quote + .HyperMD-quote::before {
 	border-start-start-radius: 0;
 	border-start-end-radius: 0;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .cm-content > .HyperMD-quote + .HyperMD-quote {
+	padding-top: 4px;
 }
 
 /* 未勾選邊框由原生1px增為2px，外部尺寸與已勾選記號保持原值。 */
@@ -1266,6 +1312,30 @@ input[type="checkbox"]:not(:checked) {
 	margin-inline-start: var(--indentation-guide-editing-indent);
 }
 
+/* 固定巢狀清單各層縮排寬度，讓 2 空白、4 空白與 Tab 縮排皆對齊閱讀階層且游標緊鄰標記區。 */
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-1 { --klp-list-depth: 1; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-2 { --klp-list-depth: 2; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-3 { --klp-list-depth: 3; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-4 { --klp-list-depth: 4; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-5 { --klp-list-depth: 5; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-6 { --klp-list-depth: 6; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-7 { --klp-list-depth: 7; }
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line-8 { --klp-list-depth: 8; }
+
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line:not(.HyperMD-list-line-nobullet) > .cm-hmd-list-indent {
+	min-width: calc((var(--klp-list-depth, 1) - 1) * var(--list-indent));
+	text-align: end;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line.HyperMD-list-line-nobullet > .cm-hmd-list-indent {
+	min-width: calc(var(--klp-list-depth, 1) * var(--list-indent));
+	text-align: end;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line.HyperMD-list-line-nobullet > .cm-hmd-list-indent > .cm-indent-spacing:last-child {
+	padding-inline-start: 0;
+}
+
 .markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line .cm-formatting-list {
 	position: relative;
 	display: inline-block;
@@ -1277,10 +1347,14 @@ input[type="checkbox"]:not(:checked) {
 	text-indent: 0;
 }
 
-/* 空白列點的尾端空格保留寬度，讓游標落在標記區右緣的正文起點。 */
-.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line .cm-formatting-list-ul:last-child {
+/* 無序與有序清單標記尾端空白皆靠右對齊正文起點，消除首字語法隱藏時的光標跳動與折行偏移。 */
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line :is(.cm-formatting-list-ul, .cm-formatting-list-ol) {
 	text-align: end;
 	white-space: pre;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line .cm-formatting-list-ol {
+	word-spacing: calc(var(--klp-list-marker-offset) - var(--checkbox-size));
 }
 
 .markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line .list-bullet {
@@ -1294,11 +1368,7 @@ input[type="checkbox"]:not(:checked) {
 }
 
 .markdown-source-view.mod-cm6.is-live-preview .HyperMD-list-line .list-number {
-	position: absolute;
-	inset-inline-start: calc(var(--list-indent) - var(--klp-list-marker-offset));
-	width: var(--checkbox-size);
-	top: 0;
-	text-align: center;
+	position: static;
 	text-indent: 0;
 	transform: none;
 }
@@ -1347,6 +1417,11 @@ input[type="checkbox"]:not(:checked) {
 }
 
 .markdown-source-view.mod-cm6.is-live-preview .cm-content > :is(.cm-line:not(:has(> br:only-child)), .cm-embed-block):has(+ .HyperMD-header) {
+	--klp-block-gap: var(--p-spacing);
+}
+
+/* 標題後直接接非空區塊時補回與閱讀模式一致的段距，避免緊貼正文或清單。 */
+.markdown-source-view.mod-cm6.is-live-preview .cm-content > .cm-line.HyperMD-header:has(+ :is(.cm-line, .cm-embed-block:not(.cm-table-widget, .math-block))):not(:has(+ .cm-line > br:only-child)) {
 	--klp-block-gap: var(--p-spacing);
 }
 
